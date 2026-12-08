@@ -2,6 +2,7 @@
   'use strict';
 
   const THEMES = [
+    { id: 'forest-lime', name: 'Forest Lime' },
     { id: 'obsidian', name: 'Obsidian' },
     { id: 'paper', name: 'Warm Paper' },
     { id: 'glacier-blue', name: 'Glacier Blue' },
@@ -54,7 +55,7 @@
   }
 
   const savedTheme = localStorage.getItem('dp_theme');
-  const initialTheme = THEMES.some((t) => t.id === savedTheme) ? savedTheme : 'obsidian';
+  const initialTheme = THEMES.some((t) => t.id === savedTheme) ? savedTheme : THEMES[0].id;
 
   const state = {
     projects: [],
@@ -366,8 +367,11 @@
     $('kpiFocus').textContent = String(s.high_priority_active || 0);
     $('kpiFocusSub').textContent = `prioritas tinggi aktif · ${soonCount} tenggat ≤7 hr`;
 
-    $('kpiRevenue').innerHTML = `<span class="money-blur">${formatRp(s.total_order || 0)}</span>`;
-    $('kpiRevenueSub').innerHTML = `Masuk <span class="money-blur">${formatRp(s.total_paid || 0)}</span> · Sisa <span class="money-blur">${formatRp(s.total_remaining || 0)}</span>`;
+    const order = s.total_order || 0;
+    const paid = s.total_paid || 0;
+    $('kpiRevenue').innerHTML = `<span class="money-blur">${formatRp(order)}</span>`;
+    $('kpiRevenueSub').innerHTML = `Masuk <span class="money-blur">${formatRp(paid)}</span> · Sisa <span class="money-blur">${formatRp(s.total_remaining || 0)}</span>`;
+    $('kpiRevenueBar').style.width = `${order > 0 ? Math.min(100, Math.round(paid / order * 100)) : 0}%`;
 
     const done = s.done_tasks || 0;
     const tot = s.total_tasks || 0;
