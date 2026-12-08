@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="id" data-theme="obsidian">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" id="metaThemeColor" content="#0b0f16">
+  <title>Ruang Proyek — Dashboard Kerja</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261208-v6">
+</head>
+<body>
+  <!-- PIN Lock Screen -->
+  <section id="authGate" class="auth-gate" aria-label="Kunci Akses Dashboard">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">RP</div>
+        <div>
+          <div class="eyebrow">Ruang Proyek Privat</div>
+          <h1>Dashboard Proyek</h1>
+        </div>
+      </div>
+      <p class="auth-desc" id="authDesc">Masukkan PIN akses untuk membuka daftar proyek, checklist tugas, dan status pembayaran yang tersinkron langsung dengan Pak Manager.</p>
+      <form id="loginForm" class="auth-form" autocomplete="off">
+        <label for="pinInput" id="pinLabel">PIN Akses</label>
+        <div class="pin-wrap">
+          <input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Masukkan PIN…" required minlength="4" maxlength="32">
+          <button type="button" class="icon-btn" id="togglePinVis" aria-label="Tampilkan atau sembunyikan PIN">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div id="setupConfirmWrap" hidden>
+          <label for="pinConfirmInput">Ulangi PIN Baru</label>
+          <div class="pin-wrap">
+            <input id="pinConfirmInput" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Ketik ulang PIN…" minlength="4" maxlength="32">
+          </div>
+        </div>
+        <div id="authError" class="auth-error" role="alert" hidden></div>
+        <button type="submit" class="btn primary full" id="loginBtn">Buka Dashboard</button>
+      </form>
+      <div class="auth-foot">Sesi tersimpan aman di perangkat ini selama 30 hari.</div>
+    </div>
+  </section>
+
+  <!-- Main Workspace Shell -->
+  <div id="appShell" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">RP</div>
+          <div class="brand-copy">
+            <div class="brand-row">
+              <h1 class="app-title">Ruang Proyek</h1>
+              <span id="syncPill" class="sync-pill connecting" title="Sinkronisasi real-time dengan chat Pak Manager" aria-live="polite">
+                <span class="dot" aria-hidden="true"></span><span id="syncLabel">Menyambung…</span>
+              </span>
+            </div>
+            <p class="app-sub">Satu data hidup untuk browser &amp; chat Pak Manager</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn ghost icon-label" id="privacyBtn" title="Sembunyikan/tampilkan nominal Rupiah" aria-pressed="false">
+            <svg id="privacyIconSvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="hide-sm">Nominal</span>
+          </button>
+          <button type="button" class="btn ghost icon-label" id="activityBtn" title="Riwayat sinkronisasi terbaru">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+            <span class="hide-sm">Riwayat</span>
+          </button>
+          <div class="theme-picker-anchor">
+            <button type="button" class="btn ghost icon-label" id="themePickerBtn" aria-haspopup="true" aria-expanded="false" title="Pilih tema warna">
+              <span class="theme-dot-preview" id="activeThemeDot" aria-hidden="true"></span>
+              <span class="hide-sm" id="activeThemeName">Tema</span>
+            </button>
+            <div id="themePopover" class="theme-popover" role="dialog" aria-label="Pilihan Tema Warna" hidden>
+              <div class="tp-head">
+                <div>
+                  <div class="tp-title">Tema Warna</div>
+                  <div class="tp-sub">Dasar + 10 palet @uiuxaadi</div>
+                </div>
+                <button type="button" class="icon-btn sm-btn" id="closeThemePopover" aria-label="Tutup pemilih tema">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+              <div id="themeGrid" class="theme-grid"></div>
+            </div>
+          </div>
+          <button type="button" class="btn ghost icon-only" id="settingsBtn" title="Keamanan &amp; PIN" aria-label="Pengaturan PIN dan kunci sesi">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+          <button type="button" class="btn primary" id="newProjectBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <span>Proyek</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- KPI Strip -->
+      <section class="kpi-grid" aria-label="Ringkasan Eksekutif">
+        <article class="kpi-card kpi-1">
+          <div class="kpi-head"><span>Proyek Aktif</span><span class="kpi-dot blue" aria-hidden="true"></span></div>
+          <div class="kpi-val" id="kpiActive">0</div>
+          <div class="kpi-sub" id="kpiActiveSub">0 menunggu · 0 live</div>
+        </article>
+        <article class="kpi-card kpi-2">
+          <div class="kpi-head"><span>Prioritas &amp; Tenggat</span><span class="kpi-dot amber" aria-hidden="true"></span></div>
+          <div class="kpi-val" id="kpiFocus">0</div>
+          <div class="kpi-sub" id="kpiFocusSub">0 prioritas tinggi aktif</div>
+        </article>
+        <article class="kpi-card kpi-3 kpi-hero">
+          <div class="kpi-head"><span>Nilai Order &amp; Bayar</span><span class="kpi-dot accent" aria-hidden="true"></span></div>
+          <div class="kpi-val money" id="kpiRevenue">Rp 0</div>
+          <div class="kpi-sub money" id="kpiRevenueSub">Masuk Rp 0 · Sisa Rp 0</div>
+        </article>
+        <article class="kpi-card kpi-4">
+          <div class="kpi-head"><span>Checklist Selesai</span><span class="kpi-dot violet" aria-hidden="true"></span></div>
+          <div class="kpi-val" id="kpiTasks">0/0</div>
+          <div class="kpi-bar" aria-hidden="true"><span id="kpiTasksBar" style="width:0%"></span></div>
+        </article>
+      </section>
+
+      <!-- Filter & View Controls -->
+      <section class="controls-bar" aria-label="Filter dan tampilan">
+        <div class="cat-tabs" id="categoryTabs" role="tablist" aria-label="Filter kategori"></div>
+        <div class="filter-row">
+          <div class="search-box">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="searchInput" placeholder="Cari proyek, klien, catatan…" aria-label="Cari proyek">
+          </div>
+          <select id="priorityFilter" aria-label="Filter prioritas">
+            <option value="all">Semua prioritas</option>
+            <option value="tinggi">Prioritas Tinggi</option>
+            <option value="sedang">Prioritas Sedang</option>
+            <option value="rendah">Prioritas Rendah</option>
+          </select>
+          <select id="paymentFilter" aria-label="Filter status bayar">
+            <option value="all">Semua status bayar</option>
+            <option value="belum_bayar">Belum bayar</option>
+            <option value="dp">DP / Sebagian</option>
+            <option value="lunas">Lunas</option>
+            <option value="belum_diisi">Nominal belum diisi</option>
+            <option value="internal">Internal / Non-order</option>
+          </select>
+          <select id="sortSelect" aria-label="Urutkan proyek">
+            <option value="default">Urutan default</option>
+            <option value="deadline">Deadline terdekat</option>
+            <option value="priority">Prioritas tertinggi</option>
+            <option value="value">Nilai order tertinggi</option>
+            <option value="progress">Progres tertinggi</option>
+            <option value="updated">Terbaru diubah</option>
+          </select>
+          <div class="view-switch" role="group" aria-label="Mode tampilan">
+            <button type="button" class="vbtn active" data-view="kanban">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>
+              <span>Kanban</span>
+            </button>
+            <button type="button" class="vbtn" data-view="list">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+              <span>Daftar</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Content Views -->
+      <section id="kanbanView" class="kanban-board" aria-label="Papan Kanban Proyek"></section>
+      <section id="listView" class="list-view" aria-label="Daftar Proyek" hidden></section>
+    </main>
+  </div>
+
+  <!-- Slide-over Project Detail Drawer -->
+  <div id="drawerBackdrop" class="backdrop" hidden>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-head">
+        <div>
+          <span class="eyebrow" id="drawerCategoryTag">Kategori</span>
+          <h2 id="drawerTitle">Detail Proyek</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeDrawerBtn" aria-label="Tutup panel">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="section-block">
+          <div class="section-label">Tahap Status</div>
+          <div class="status-pills" id="drawerStatusPills"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head-row">
+            <div class="section-label">Checklist Tugas <span id="drawerTaskCount" class="muted-inline"></span></div>
+            <span id="drawerProgressBadge" class="pct-pill">0%</span>
+          </div>
+          <div id="drawerTaskList" class="task-list"></div>
+          <form id="addTaskForm" class="add-task-form">
+            <input type="text" id="newTaskTitle" placeholder="Tambah sub-tugas baru…" maxlength="200" required>
+            <input type="date" id="newTaskDue" aria-label="Target tanggal tugas">
+            <button type="submit" class="btn subtle">Tambah</button>
+          </form>
+        </div>
+
+        <form id="editProjectForm" class="section-block form-grid">
+          <input type="hidden" id="editId">
+
+          <div class="divider-title">Nilai Order &amp; Pembayaran</div>
+          <div class="field full">
+            <label for="editPaymentStatus">Status Pembayaran</label>
+            <select id="editPaymentStatus">
+              <option value="belum_diisi">Belum diisi</option>
+              <option value="belum_bayar">Belum bayar</option>
+              <option value="dp">DP / Sebagian</option>
+              <option value="lunas">Lunas</option>
+              <option value="internal">Internal / Non-order</option>
+            </select>
+          </div>
+          <div class="field" id="orderValueWrap">
+            <label for="editOrderValue">Nilai Order (Rp)</label>
+            <input type="number" id="editOrderValue" min="0" step="5000" placeholder="0">
+          </div>
+          <div class="field" id="paidAmountWrap">
+            <label for="editPaidAmount">Sudah Dibayar (Rp)</label>
+            <input type="number" id="editPaidAmount" min="0" step="5000" placeholder="0">
+          </div>
+          <div class="finance-calc full" id="financeCalcBar">
+            <span id="financeCalcText" class="money">Sisa tagihan: Rp 0</span>
+            <button type="button" class="link-btn" id="markPaidBtn">Tandai Lunas</button>
+          </div>
+
+          <div class="divider-title">Informasi &amp; Jadwal</div>
+          <div class="field full">
+            <label for="editName">Nama Proyek</label>
+            <input type="text" id="editName" required maxlength="120">
+          </div>
+          <div class="field">
+            <label for="editCategory">Kategori</label>
+            <input type="text" id="editCategory" list="categoryDatalist" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="editClient">Klien / Brand</label>
+            <input type="text" id="editClient" maxlength="100" placeholder="Nama klien atau Internal">
+          </div>
+          <div class="field">
+            <label for="editOwner">Pemilik / PIC</label>
+            <input type="text" id="editOwner" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="editPriority">Prioritas</label>
+            <select id="editPriority">
+              <option value="tinggi">Tinggi</option>
+              <option value="sedang">Sedang</option>
+              <option value="rendah">Rendah</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editDeadline">Target / Deadline</label>
+            <input type="date" id="editDeadline">
+          </div>
+          <div class="field">
+            <label for="editProgress">Progres Manual (<span id="editProgressVal">0</span>%)</label>
+            <input type="range" id="editProgress" min="0" max="100" step="5">
+          </div>
+          <div class="field full">
+            <label for="editStage">Tahap Saat Ini</label>
+            <input type="text" id="editStage" maxlength="140" placeholder="Contoh: Revisi minor, Menunggu DP">
+          </div>
+          <div class="field full">
+            <label for="editNextStep">Langkah Berikutnya</label>
+            <input type="text" id="editNextStep" maxlength="240">
+          </div>
+
+          <div class="divider-title">Tautan Aset &amp; Catatan</div>
+          <div class="field full">
+            <label for="editLiveUrl">Link Live / Demo</label>
+            <div class="url-row">
+              <input type="url" id="editLiveUrl" placeholder="https://…">
+              <a id="openLiveUrl" class="btn subtle sm" target="_blank" rel="noopener" hidden>Buka</a>
+            </div>
+          </div>
+          <div class="field full">
+            <label for="editExtraUrl">Link WA Generator / Tambahan</label>
+            <div class="url-row">
+              <input type="url" id="editExtraUrl" placeholder="https://…">
+              <a id="openExtraUrl" class="btn subtle sm" target="_blank" rel="noopener" hidden>Buka</a>
+            </div>
+          </div>
+          <div class="field full">
+            <label for="editRepoUrl">Repo GitHub</label>
+            <div class="url-row">
+              <input type="url" id="editRepoUrl" placeholder="https://github.com/…">
+              <a id="openRepoUrl" class="btn subtle sm" target="_blank" rel="noopener" hidden>Buka</a>
+            </div>
+          </div>
+          <div class="field full">
+            <label for="editNotes">Catatan Tambahan</label>
+            <textarea id="editNotes" rows="3" maxlength="2000" placeholder="Catatan singkat proyek…"></textarea>
+          </div>
+
+          <div class="drawer-actions full">
+            <button type="button" class="btn danger-ghost" id="deleteProjectBtn">Hapus Proyek</button>
+            <button type="submit" class="btn primary">Simpan Perubahan</button>
+          </div>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Create Project Modal -->
+  <div id="createModal" class="modal" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="createModalTitle">
+      <div class="dialog-head">
+        <h2 id="createModalTitle">Tambah Proyek Baru</h2>
+        <button type="button" class="icon-btn" data-close-modal="createModal" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="createForm" class="form-grid">
+        <div class="field full">
+          <label for="cName">Nama Proyek *</label>
+          <input type="text" id="cName" required maxlength="120" placeholder="Contoh: Undangan Digital Raka &amp; Nadia">
+        </div>
+        <div class="field">
+          <label for="cCategory">Kategori</label>
+          <input type="text" id="cCategory" list="categoryDatalist" value="Undangan Digital" maxlength="60">
+        </div>
+        <div class="field">
+          <label for="cClient">Klien / Brand</label>
+          <input type="text" id="cClient" maxlength="100" placeholder="Nama klien atau Internal">
+        </div>
+        <div class="field">
+          <label for="cStatus">Status</label>
+          <select id="cStatus">
+            <option value="ide">Ide / Rencana</option>
+            <option value="proses" selected>Dikerjakan</option>
+            <option value="menunggu">Menunggu Klien</option>
+            <option value="live">Live / Selesai</option>
+            <option value="jeda">Jeda</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cPriority">Prioritas</label>
+          <select id="cPriority">
+            <option value="tinggi">Tinggi</option>
+            <option value="sedang" selected>Sedang</option>
+            <option value="rendah">Rendah</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cDeadline">Deadline</label>
+          <input type="date" id="cDeadline">
+        </div>
+        <div class="field">
+          <label for="cPaymentStatus">Status Bayar</label>
+          <select id="cPaymentStatus">
+            <option value="belum_diisi">Belum diisi</option>
+            <option value="belum_bayar">Belum bayar</option>
+            <option value="dp">DP / Sebagian</option>
+            <option value="lunas">Lunas</option>
+            <option value="internal">Internal / Non-order</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cOrderValue">Nilai Order (Rp)</label>
+          <input type="number" id="cOrderValue" min="0" step="5000" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="cPaidAmount">Sudah Dibayar (Rp)</label>
+          <input type="number" id="cPaidAmount" min="0" step="5000" placeholder="0">
+        </div>
+        <div class="field full">
+          <label for="cNextStep">Langkah Berikutnya</label>
+          <input type="text" id="cNextStep" maxlength="240" placeholder="Apa aksi terdekatnya?">
+        </div>
+        <div class="field full">
+          <label for="cTasks">Checklist Awal (opsional, satu baris satu tugas)</label>
+          <textarea id="cTasks" rows="3" placeholder="Terima materi &amp; foto klien&#10;Susun halaman utama&#10;Publish ke GitHub Pages"></textarea>
+        </div>
+        <div class="modal-actions full">
+          <button type="button" class="btn ghost" data-close-modal="createModal">Batal</button>
+          <button type="submit" class="btn primary">Buat Proyek</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Activity & Chat Sync Modal -->
+  <div id="activityModal" class="modal" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="activityTitle">
+      <div class="dialog-head">
+        <h2 id="activityTitle">Riwayat Sinkronisasi Live</h2>
+        <button type="button" class="icon-btn" data-close-modal="activityModal" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="chat-hint-box">
+        <strong>Update langsung lewat chat Pak Manager:</strong>
+        <ul>
+          <li><code>"pak, Frepti nilai order 500rb udah DP 250rb"</code></li>
+          <li><code>"pak, pindahin Produk Lynk.id ke Live"</code></li>
+          <li><code>"pak, tambah tugas di NottaID: pasang tombol bayar"</code></li>
+        </ul>
+      </div>
+      <div id="activityList" class="activity-list"></div>
+    </div>
+  </div>
+
+  <!-- Security / PIN Settings Modal -->
+  <div id="settingsModal" class="modal" hidden>
+    <div class="dialog sm" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="dialog-head">
+        <h2 id="settingsTitle">Keamanan &amp; Sesi</h2>
+        <button type="button" class="icon-btn" data-close-modal="settingsModal" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="changePinForm" class="form-grid">
+        <div class="field full">
+          <label for="oldPin">PIN Saat Ini</label>
+          <input type="password" id="oldPin" inputmode="numeric" required minlength="4" maxlength="32">
+        </div>
+        <div class="field full">
+          <label for="newPin">PIN Baru (4–32 karakter)</label>
+          <input type="password" id="newPin" inputmode="numeric" required minlength="4" maxlength="32">
+        </div>
+        <div class="field full">
+          <label for="confirmPin">Ulangi PIN Baru</label>
+          <input type="password" id="confirmPin" inputmode="numeric" required minlength="4" maxlength="32">
+        </div>
+        <div id="pinMsg" class="field full auth-error" hidden></div>
+        <div class="modal-actions full">
+          <button type="button" class="btn danger-ghost" id="logoutBtn">Kunci Sesi</button>
+          <button type="submit" class="btn primary">Ganti PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <datalist id="categoryDatalist"></datalist>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=20261208-v6"></script>
+</body>
+</html>
