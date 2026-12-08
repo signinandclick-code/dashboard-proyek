@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" id="metaThemeColor" content="#0b0f16">
+  <meta name="theme-color" id="metaThemeColor" content="#f4f5f7">
   <title>Ruang Proyek — Dashboard Kerja</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261208-v6">
+  <link rel="stylesheet" href="styles.css?v=20261208-v7">
 </head>
 <body>
   <!-- PIN Lock Screen -->
@@ -102,22 +102,22 @@
       <!-- KPI Strip -->
       <section class="kpi-grid" aria-label="Ringkasan Eksekutif">
         <article class="kpi-card kpi-1">
-          <div class="kpi-head"><span>Proyek Aktif</span><span class="kpi-dot blue" aria-hidden="true"></span></div>
+          <div class="kpi-head"><span>Proyek Aktif</span><span class="kpi-icon blue" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span></div>
           <div class="kpi-val" id="kpiActive">0</div>
           <div class="kpi-sub" id="kpiActiveSub">0 menunggu · 0 live</div>
         </article>
         <article class="kpi-card kpi-2">
-          <div class="kpi-head"><span>Prioritas &amp; Tenggat</span><span class="kpi-dot amber" aria-hidden="true"></span></div>
+          <div class="kpi-head"><span>Prioritas &amp; Tenggat</span><span class="kpi-icon amber" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div>
           <div class="kpi-val" id="kpiFocus">0</div>
           <div class="kpi-sub" id="kpiFocusSub">0 prioritas tinggi aktif</div>
         </article>
         <article class="kpi-card kpi-3 kpi-hero">
-          <div class="kpi-head"><span>Nilai Order &amp; Bayar</span><span class="kpi-dot accent" aria-hidden="true"></span></div>
+          <div class="kpi-head"><span>Nilai Order &amp; Bayar</span><span class="kpi-icon accent" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-14 5h3"/></svg></span></div>
           <div class="kpi-val money" id="kpiRevenue">Rp 0</div>
           <div class="kpi-sub money" id="kpiRevenueSub">Masuk Rp 0 · Sisa Rp 0</div>
         </article>
         <article class="kpi-card kpi-4">
-          <div class="kpi-head"><span>Checklist Selesai</span><span class="kpi-dot violet" aria-hidden="true"></span></div>
+          <div class="kpi-head"><span>Checklist Selesai</span><span class="kpi-icon emerald" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg></span></div>
           <div class="kpi-val" id="kpiTasks">0/0</div>
           <div class="kpi-bar" aria-hidden="true"><span id="kpiTasksBar" style="width:0%"></span></div>
         </article>
@@ -442,6 +442,6 @@
   <datalist id="categoryDatalist"></datalist>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261208-v6"></script>
+  <script src="app.js?v=20261208-v7"></script>
 </body>
 </html>

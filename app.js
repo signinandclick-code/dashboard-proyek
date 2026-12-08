@@ -2,18 +2,18 @@
   'use strict';
 
   const THEMES = [
-    { id: 'obsidian', name: 'Obsidian', bg: '#080c12', swatches: ['#0b0f16', '#131c2b', '#1e3148', '#10b981', '#5eead4', '#ecfdf5'] },
-    { id: 'paper', name: 'Warm Paper', bg: '#f6f4ef', swatches: ['#f4f1ea', '#ffffff', '#e3ece7', '#059669', '#34d399', '#064e3b'] },
-    { id: 'glacier-blue', name: 'Glacier Blue', bg: '#051128', swatches: ['#0A1F44', '#0D3E7C', '#1579E6', '#5BAFF9', '#B9DEFF', '#EAF6FF'] },
-    { id: 'cherry-cola', name: 'Cherry Cola', bg: '#1A0107', swatches: ['#2B010B', '#540012', '#8F001A', '#D4193C', '#FF6B7A', '#FFE7EA'] },
-    { id: 'pistachio', name: 'Pistachio', bg: '#102410', swatches: ['#1B3B1A', '#2E5D2C', '#5B8F43', '#8FCF6A', '#C7E9A5', '#F3FBE6'] },
-    { id: 'lavender', name: 'Lavender', bg: '#170C30', swatches: ['#4B2E83', '#6C44D9', '#9671F6', '#BCA6FF', '#DDD0FF', '#F5F2FF'] },
-    { id: 'tropical-aqua', name: 'Tropical Aqua', bg: '#002121', swatches: ['#004D4D', '#007E7A', '#00B3A6', '#34DCC7', '#A6F4EA', '#E8FFFB'] },
-    { id: 'ruby-red', name: 'Ruby Red', bg: '#220307', swatches: ['#5B0A14', '#8F0417', '#E11D3A', '#FF4757', '#FFA3AE', '#FFE8EB'] },
-    { id: 'desert-sand', name: 'Desert Sand', bg: '#1B110C', swatches: ['#3E2A1F', '#6B4426', '#A0673A', '#D9A870', '#F4D9B6', '#FFF6E8'] },
-    { id: 'electric-cyan', name: 'Electric Cyan', bg: '#00121C', swatches: ['#001F2E', '#003E5C', '#007EA7', '#00C2FF', '#7BEFFF', '#E6FCFF'] },
-    { id: 'olive-luxe', name: 'Olive Luxe', bg: '#141C04', swatches: ['#2B3A0A', '#4D6B17', '#7A9F2A', '#B4D658', '#D9EC9A', '#F5FAE6'] },
-    { id: 'peach-sorbet', name: 'Peach Sorbet', bg: '#260D08', swatches: ['#7A2E1E', '#C24D33', '#FF7A59', '#FFA98A', '#FFD6C2', '#FFF4EF'] },
+    { id: 'obsidian', name: 'Obsidian' },
+    { id: 'paper', name: 'Warm Paper' },
+    { id: 'glacier-blue', name: 'Glacier Blue' },
+    { id: 'cherry-cola', name: 'Cherry Cola' },
+    { id: 'pistachio', name: 'Pistachio' },
+    { id: 'lavender', name: 'Lavender' },
+    { id: 'tropical-aqua', name: 'Tropical Aqua' },
+    { id: 'ruby-red', name: 'Ruby Red' },
+    { id: 'desert-sand', name: 'Desert Sand' },
+    { id: 'electric-cyan', name: 'Electric Cyan' },
+    { id: 'olive-luxe', name: 'Olive Luxe' },
+    { id: 'peach-sorbet', name: 'Peach Sorbet' },
   ];
 
   const STATUS_META = [
@@ -169,7 +169,7 @@
           <span>${esc(t.name)}</span>
           ${state.theme === t.id ? ICON_CHECK_SM : ''}
         </span>
-        <span class="theme-swatches">${t.swatches.map((hex) => `<span style="background:${hex}"></span>`).join('')}</span>
+        <span class="theme-swatches" data-theme="${t.id}" aria-hidden="true"></span>
       </button>
     `).join('');
   }
@@ -178,7 +178,7 @@
     const cur = THEMES.find((t) => t.id === state.theme) || THEMES[0];
     document.documentElement.setAttribute('data-theme', cur.id);
     const meta = $('metaThemeColor');
-    if (meta) meta.setAttribute('content', cur.bg);
+    if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
     const nameEl = $('activeThemeName');
     if (nameEl) nameEl.textContent = cur.name;
     localStorage.setItem('dp_theme', cur.id);
