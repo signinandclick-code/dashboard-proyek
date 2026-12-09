@@ -35,6 +35,20 @@
     internal: 'Internal',
   };
 
+  const JOB_STAGE_META = [
+    { id: 'panggilan', label: 'Panggilan / HR' },
+    { id: 'user', label: 'User Interview' },
+    { id: 'final', label: 'Final / Direksi' },
+    { id: 'offering', label: 'Offering' },
+    { id: 'selesai', label: 'Arsip / Tutup' },
+  ];
+  const JOB_OUTCOME_LABEL = {
+    aktif: 'Aktif',
+    diterima: 'Diterima',
+    ditolak: 'Belum Lolos',
+    mundur: 'Mundur',
+  };
+
   const ICON_EYE = '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
   const ICON_EYE_OFF = '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>';
   const ICON_CHECK_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -57,23 +71,38 @@
   const savedTheme = localStorage.getItem('dp_theme');
   const initialTheme = THEMES.some((t) => t.id === savedTheme) ? savedTheme : THEMES[0].id;
 
+  const initialSection = location.hash === '#jobs'
+    ? 'jobs'
+    : (location.hash === '#proyek' ? 'projects' : (localStorage.getItem('dp_section') || 'projects'));
+
   const state = {
+    section: initialSection === 'jobs' ? 'jobs' : 'projects',
     projects: [],
+    jobs: [],
     activity: [],
     categories: [],
     summary: {},
+    jobSummary: {},
     category: 'all',
     search: '',
     priority: 'all',
     payment: 'all',
     sort: 'default',
     view: localStorage.getItem('dp_view') || 'kanban',
+    jobStage: 'all',
+    jobSearch: '',
+    jobWorkMode: 'all',
+    jobPriority: 'all',
+    jobSort: 'schedule',
+    jobView: localStorage.getItem('dp_jview') || 'kanban',
     privacyBlur: localStorage.getItem('dp_privacy') === '1',
     theme: initialTheme,
     activeProjectId: null,
+    activeJobId: null,
     sseAbort: null,
     sseTimer: null,
     dragProjectId: null,
+    dragJobId: null,
     pinConfigured: true,
   };
 
@@ -92,6 +121,42 @@
   function formatRp(n) {
     const num = Math.max(0, Number(n) || 0);
     return 'Rp ' + num.toLocaleString('id-ID');
+  }
+
+  function formatCompactRp(n) {
+    const num = Math.max(0, Number(n) || 0);
+    if (num >= 1_000_000) {
+      const jt = num / 1_000_000;
+      const str = Number.isInteger(jt) ? String(jt) : jt.toFixed(1).replace('.', ',');
+      return `Rp ${str} jt`;
+    }
+    return formatRp(num);
+  }
+
+  function formatSalaryRange(minVal, maxVal) {
+    const mn = Math.max(0, Number(minVal) || 0);
+    const mx = Math.max(0, Number(maxVal) || 0);
+    if (!mn && !mx) return '';
+    if (mn && mx && mn !== mx) return `${formatCompactRp(mn)} – ${formatCompactRp(mx)}`;
+    return formatCompactRp(mx || mn);
+  }
+
+  function interviewScheduleBadge(isoDate, timeStr, stage) {
+    if (!isoDate) return null;
+    const tLabel = timeStr ? ` · ${timeStr}` : '';
+    if (stage === 'selesai') {
+      return { kind: 'normal', text: formatDateShort(isoDate) + tLabel };
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = new Date(isoDate + 'T00:00:00');
+    if (Number.isNaN(target.getTime())) return null;
+    const diffDays = Math.round((target - today) / 86400000);
+    if (diffDays < 0) return { kind: 'overdue', text: `Lewat ${Math.abs(diffDays)} hr` };
+    if (diffDays === 0) return { kind: 'soon', text: `Hari ini${tLabel}` };
+    if (diffDays === 1) return { kind: 'soon', text: `Besok${tLabel}` };
+    if (diffDays <= 7) return { kind: 'soon', text: `${diffDays} hr lagi${tLabel}` };
+    return { kind: 'normal', text: formatDateShort(isoDate) + tLabel };
   }
 
   function formatDateShort(iso) {
@@ -199,6 +264,7 @@
     $('appShell').hidden = true;
     $('authGate').hidden = false;
     $('drawerBackdrop').hidden = true;
+    if ($('jobDrawerBackdrop')) $('jobDrawerBackdrop').hidden = true;
     const isSetup = !state.pinConfigured;
     $('setupConfirmWrap').hidden = !isSetup;
     $('pinConfirmInput').required = isSetup;
@@ -224,15 +290,24 @@
   async function loadBootstrap(silent = false) {
     const data = await api('api/bootstrap', { method: 'GET' });
     state.projects = data.projects || [];
+    state.jobs = data.jobs || [];
     state.activity = data.activity || [];
     state.categories = data.categories || [];
     state.summary = data.summary || {};
+    state.jobSummary = data.job_summary || {};
     renderAll();
     if (state.activeProjectId && !$('drawerBackdrop').hidden) {
       const fresh = state.projects.find((p) => p.id === state.activeProjectId);
       if (fresh) {
         if (!silent) renderDrawer(fresh);
         else renderDrawerTasksOnly(fresh);
+      }
+    }
+    if (state.activeJobId && $('jobDrawerBackdrop') && !$('jobDrawerBackdrop').hidden) {
+      const freshJob = state.jobs.find((j) => j.id === state.activeJobId);
+      if (freshJob) {
+        if (!silent) renderJobDrawer(freshJob);
+        else renderJobDrawerTasksOnly(freshJob);
       }
     }
   }
@@ -520,7 +595,249 @@
     `;
   }
 
+  function applySection() {
+    const isJobs = state.section === 'jobs';
+    $('projectsSection').hidden = isJobs;
+    $('jobsSection').hidden = !isJobs;
+    document.querySelectorAll('.sec-tab').forEach((btn) => {
+      const active = btn.dataset.section === state.section;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if ($('newBtnLabel')) $('newBtnLabel').textContent = isJobs ? 'Interview' : 'Proyek';
+    localStorage.setItem('dp_section', state.section);
+  }
+
+  function filteredJobs() {
+    const q = state.jobSearch.trim().toLowerCase();
+    let list = state.jobs.filter((j) => {
+      if (state.jobStage !== 'all' && j.stage !== state.jobStage) return false;
+      if (state.jobWorkMode !== 'all' && j.work_mode !== state.jobWorkMode) return false;
+      if (state.jobPriority !== 'all' && j.priority !== state.jobPriority) return false;
+      if (q) {
+        const hay = `${j.company} ${j.role} ${j.hr_contact} ${j.location_city} ${j.source} ${j.next_step} ${j.notes} ${j.location_or_link}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (state.jobSort === 'schedule') {
+      list = [...list].sort((a, b) => {
+        if (!a.interview_date && !b.interview_date) return 0;
+        if (!a.interview_date) return 1;
+        if (!b.interview_date) return -1;
+        const da = `${a.interview_date} ${a.interview_time || '23:59'}`;
+        const db_ = `${b.interview_date} ${b.interview_time || '23:59'}`;
+        return da.localeCompare(db_);
+      });
+    } else if (state.jobSort === 'priority') {
+      list = [...list].sort((a, b) => (PRIORITY_RANK[a.priority] || 9) - (PRIORITY_RANK[b.priority] || 9));
+    } else if (state.jobSort === 'salary') {
+      list = [...list].sort((a, b) => Math.max(b.salary_max || 0, b.salary_min || 0) - Math.max(a.salary_max || 0, a.salary_min || 0));
+    } else if (state.jobSort === 'updated') {
+      list = [...list].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+    }
+    return list;
+  }
+
+  function renderJobKPIs() {
+    const js = state.jobSummary || {};
+    $('tabProjectsCount').textContent = String(state.projects.length);
+    $('tabJobsCount').textContent = String(js.active_count != null ? js.active_count : state.jobs.length);
+
+    const nextCard = $('kpiNextInterviewCard');
+    const ni = js.next_interview;
+    if (ni) {
+      const stageLabel = (JOB_STAGE_META.find((m) => m.id === ni.stage) || {}).label || ni.stage;
+      const sched = interviewScheduleBadge(ni.interview_date, ni.interview_time, ni.stage);
+      $('kpiNextInterviewTitle').textContent = `${ni.company} — ${ni.role}`;
+      $('kpiNextInterviewSub').textContent = `${sched ? sched.text : formatDateShort(ni.interview_date)} · ${ni.format || 'Online'} · ${stageLabel}`;
+      nextCard.classList.add('is-clickable');
+      nextCard.dataset.openJobId = ni.id;
+    } else {
+      $('kpiNextInterviewTitle').textContent = 'Belum ada jadwal';
+      $('kpiNextInterviewSub').textContent = 'Klik + Interview atau kabari Pak Manager untuk mencatat panggilan';
+      nextCard.classList.remove('is-clickable');
+      delete nextCard.dataset.openJobId;
+    }
+
+    $('kpiJobActive').textContent = String(js.active_count || 0);
+    $('kpiJobActiveSub').textContent = `${js.panggilan_count || 0} HR · ${js.user_count || 0} User · ${js.final_count || 0} Final`;
+    $('kpiJobSoon').textContent = String(js.upcoming_7d || 0);
+    $('kpiJobSoonSub').textContent = js.upcoming_7d ? 'siap persiapan minggu ini' : 'belum ada jadwal dekat';
+    $('kpiJobOffering').textContent = String(js.offering_count || 0);
+    const done = js.done_tasks || 0;
+    const tot = js.total_tasks || 0;
+    const pct = tot > 0 ? Math.round((done / tot) * 100) : 0;
+    $('kpiJobPrepSub').textContent = `${done}/${tot} checklist persiapan (${pct}%)`;
+    $('kpiJobPrepBar').style.width = `${pct}%`;
+  }
+
+  function renderJobStageTabs() {
+    const counts = {};
+    for (const j of state.jobs) {
+      counts[j.stage] = (counts[j.stage] || 0) + 1;
+    }
+    const tabs = [{ id: 'all', label: 'Semua', count: state.jobs.length }];
+    for (const st of JOB_STAGE_META) {
+      tabs.push({ id: st.id, label: st.label, count: counts[st.id] || 0 });
+    }
+    $('jobStageTabs').innerHTML = tabs.map((t) => `
+      <button type="button" class="cat-pill ${state.jobStage === t.id ? 'active' : ''}" data-jstage="${esc(t.id)}" role="tab" aria-selected="${state.jobStage === t.id ? 'true' : 'false'}">
+        <span>${esc(t.label)}</span><span class="cnt">${t.count}</span>
+      </button>
+    `).join('');
+  }
+
+  function renderJobKanban(items) {
+    const board = $('jobKanbanView');
+    board.innerHTML = JOB_STAGE_META.map((col) => {
+      const colItems = items.filter((j) => j.stage === col.id);
+      const cardsHtml = colItems.length
+        ? colItems.map((j) => {
+            const sb = interviewScheduleBadge(j.interview_date, j.interview_time, j.stage);
+            const doneT = (j.tasks || []).filter((t) => t.done).length;
+            const totT = (j.tasks || []).length;
+            const pct = totT ? Math.round((doneT / totT) * 100) : 0;
+            const sal = formatSalaryRange(j.salary_min, j.salary_max);
+            const isMeetUrl = /^https?:\/\//i.test(j.location_or_link || '');
+            const tagText = [j.work_mode, j.source].filter(Boolean).join(' · ') || 'Interview';
+            return `
+              <article class="pcard jcard" draggable="true" tabindex="0" data-job-id="${esc(j.id)}">
+                <div class="pcard-top">
+                  <span class="cat-tag" title="${esc(tagText)}">${esc(tagText)}</span>
+                  <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+                    <span class="badge prio-${esc(j.priority)}">${esc(PRIORITY_LABEL[j.priority] || j.priority)}</span>
+                    ${j.outcome && j.outcome !== 'aktif' ? `<span class="badge out-${esc(j.outcome)}">${esc(JOB_OUTCOME_LABEL[j.outcome] || j.outcome)}</span>` : ''}
+                  </div>
+                </div>
+                <h3 class="pcard-title">${esc(j.company)}</h3>
+                <div class="pcard-meta">${esc(j.role)}${j.location_city ? ' · ' + esc(j.location_city) : ''}</div>
+                ${sb ? `
+                  <div class="job-sched-strip">
+                    <span class="badge due-${sb.kind}">${esc(sb.text)}</span>
+                    <span class="muted">${esc(j.format || 'Online')}</span>
+                  </div>
+                ` : ''}
+                ${j.next_step ? `<div class="pcard-next"><span class="clamp-2">${esc(j.next_step)}</span></div>` : ''}
+                ${totT ? `
+                  <div class="pcard-prog">
+                    <span>${doneT}/${totT} persiapan</span>
+                    <strong>${pct}%</strong>
+                  </div>
+                  <div class="prog-track"><span style="width:${pct}%"></span></div>
+                ` : ''}
+                <div class="pcard-foot">
+                  <div>
+                    ${sal ? `<span class="money-chip money money-blur">${esc(sal)}</span>` : `<span style="font-size:11.5px;color:var(--muted)">${esc(j.hr_contact || 'Gaji belum diisi')}</span>`}
+                  </div>
+                  <div class="card-links">
+                    ${isMeetUrl ? `<a class="mini-link" href="${esc(j.location_or_link)}" target="_blank" rel="noopener" data-stop="1">Meeting ↗</a>` : ''}
+                    ${j.job_url ? `<a class="mini-link" href="${esc(j.job_url)}" target="_blank" rel="noopener" data-stop="1">JD ↗</a>` : ''}
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('')
+        : `<div class="kcol-empty">Belum ada panggilan di tahap ini</div>`;
+
+      return `
+        <div class="kcol" data-stage="${col.id}">
+          <div class="kcol-head">
+            <div class="kcol-title"><span class="kcol-dot" aria-hidden="true"></span>${esc(col.label)}</div>
+            <span class="kcol-count">${colItems.length}</span>
+          </div>
+          <div class="kcol-cards">${cardsHtml}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderJobListView(items) {
+    const wrap = $('jobListView');
+    if (!items.length) {
+      wrap.innerHTML = `<div class="kcol-empty" style="padding:36px">Tidak ada panggilan interview yang cocok dengan filter saat ini.</div>`;
+      return;
+    }
+    const rows = items.map((j) => {
+      const sb = interviewScheduleBadge(j.interview_date, j.interview_time, j.stage);
+      const doneT = (j.tasks || []).filter((t) => t.done).length;
+      const totT = (j.tasks || []).length;
+      const pct = totT ? Math.round((doneT / totT) * 100) : 0;
+      const sal = formatSalaryRange(j.salary_min, j.salary_max);
+      const isMeetUrl = /^https?:\/\//i.test(j.location_or_link || '');
+      return `
+        <tr data-job-id="${esc(j.id)}">
+          <td>
+            <div style="font-weight:750">${esc(j.company)}</div>
+            <div style="font-size:12px;color:var(--text-soft)">${esc(j.role)}</div>
+            ${j.next_step ? `<div style="font-size:11.5px;color:var(--muted)">${esc(j.next_step)}</div>` : ''}
+          </td>
+          <td>
+            <select class="inline-select" data-inline-jstage="${esc(j.id)}" data-stop="1" aria-label="Tahap ${esc(j.company)}">
+              ${JOB_STAGE_META.map((m) => `<option value="${m.id}" ${j.stage === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
+            </select>
+          </td>
+          <td>
+            ${sb ? `<span class="badge due-${sb.kind}">${esc(sb.text)}</span>` : '<span style="color:var(--muted)">Belum dijadwalkan</span>'}
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(j.format || 'Online')}${j.work_mode ? ' · ' + esc(j.work_mode) : ''}</div>
+          </td>
+          <td><span class="badge prio-${esc(j.priority)}">${esc(PRIORITY_LABEL[j.priority] || j.priority)}</span></td>
+          <td style="min-width:110px">
+            <div class="pcard-prog" style="margin-bottom:4px"><span>${totT ? `${doneT}/${totT}` : '—'}</span><strong>${pct}%</strong></div>
+            <div class="prog-track" style="margin:0"><span style="width:${pct}%"></span></div>
+          </td>
+          <td>${sal ? `<span class="money-chip money money-blur">${esc(sal)}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
+          <td>
+            <div class="card-links">
+              ${isMeetUrl ? `<a class="mini-link" href="${esc(j.location_or_link)}" target="_blank" rel="noopener" data-stop="1">Meeting ↗</a>` : ''}
+              ${j.job_url ? `<a class="mini-link" href="${esc(j.job_url)}" target="_blank" rel="noopener" data-stop="1">JD ↗</a>` : (!isMeetUrl ? '<span style="color:var(--muted)">—</span>' : '')}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    wrap.innerHTML = `
+      <div class="list-wrap">
+        <table class="ptable">
+          <thead>
+            <tr>
+              <th>Perusahaan &amp; Posisi</th>
+              <th>Tahap</th>
+              <th>Jadwal &amp; Format</th>
+              <th>Prioritas</th>
+              <th>Persiapan</th>
+              <th>Range Gaji</th>
+              <th>Link</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderJobsAll() {
+    renderJobKPIs();
+    renderJobStageTabs();
+    const hasAny = state.jobs.length > 0;
+    $('jobEmptyState').hidden = hasAny;
+    document.querySelectorAll('.jvbtn').forEach((b) => b.classList.toggle('active', b.dataset.jview === state.jobView));
+    if (!hasAny) {
+      $('jobKanbanView').hidden = true;
+      $('jobListView').hidden = true;
+      return;
+    }
+    const items = filteredJobs();
+    $('jobKanbanView').hidden = state.jobView !== 'kanban';
+    $('jobListView').hidden = state.jobView !== 'list';
+    if (state.jobView === 'kanban') renderJobKanban(items);
+    else renderJobListView(items);
+  }
+
   function renderAll() {
+    applySection();
     renderKPIs();
     renderCategories();
     const items = filteredProjects();
@@ -529,6 +846,7 @@
     $('listView').hidden = state.view !== 'list';
     if (state.view === 'kanban') renderKanban(items);
     else renderListView(items);
+    renderJobsAll();
   }
 
   /* Drawer */
@@ -621,6 +939,75 @@
     syncUrlButton('editLiveUrl', 'openLiveUrl');
     syncUrlButton('editExtraUrl', 'openExtraUrl');
     syncUrlButton('editRepoUrl', 'openRepoUrl');
+  }
+
+  function openJobDrawer(jobId) {
+    const j = state.jobs.find((x) => x.id === jobId);
+    if (!j) return;
+    state.activeJobId = j.id;
+    renderJobDrawer(j);
+    $('jobDrawerBackdrop').hidden = false;
+  }
+
+  function closeJobDrawer() {
+    if ($('jobDrawerBackdrop')) $('jobDrawerBackdrop').hidden = true;
+    state.activeJobId = null;
+  }
+
+  function renderJobDrawerTasksOnly(j) {
+    const tasks = j.tasks || [];
+    const done = tasks.filter((t) => t.done).length;
+    const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+    $('jobDrawerTaskCount').textContent = tasks.length ? `(${done}/${tasks.length})` : '(kosong)';
+    $('jobDrawerPrepBadge').textContent = `${pct}%`;
+
+    $('jobDrawerTaskList').innerHTML = tasks.length
+      ? tasks.map((t) => `
+          <div class="task-item ${t.done ? 'done' : ''}" data-jtask-id="${esc(t.id)}">
+            <input type="checkbox" ${t.done ? 'checked' : ''} data-toggle-jtask="${esc(t.id)}" aria-label="Tandai ${esc(t.title)} selesai">
+            <span class="task-text">${esc(t.title)}</span>
+            <button type="button" class="task-del" data-del-jtask="${esc(t.id)}" aria-label="Hapus checklist ${esc(t.title)}">${ICON_X_SM}</button>
+          </div>
+        `).join('')
+      : `<div class="kcol-empty" style="padding:12px">Belum ada checklist persiapan. Tambah poin persiapan di bawah.</div>`;
+  }
+
+  function renderJobDrawer(j) {
+    $('jobDrawerMetaTag').textContent = `${j.company}${j.work_mode ? ' · ' + j.work_mode : ''}`;
+    $('jobDrawerTitle').textContent = j.role;
+    $('jobDrawerStagePills').innerHTML = JOB_STAGE_META.map((m) => `
+      <button type="button" class="spill ${j.stage === m.id ? 'active' : ''}" data-set-jstage="${m.id}">${esc(m.label)}</button>
+    `).join('');
+
+    renderJobDrawerTasksOnly(j);
+
+    $('ejId').value = j.id;
+    $('ejCompany').value = j.company || '';
+    $('ejRole').value = j.role || '';
+    $('ejDate').value = j.interview_date || '';
+    $('ejTime').value = j.interview_time || '';
+    $('ejFormat').value = j.format || 'Online';
+    $('ejOutcome').value = j.outcome || 'aktif';
+    $('ejLocationOrLink').value = j.location_or_link || '';
+    $('ejWorkMode').value = j.work_mode ?? 'Hybrid';
+    $('ejCity').value = j.location_city || '';
+    $('ejPriority').value = j.priority || 'sedang';
+    $('ejSource').value = j.source || 'LinkedIn';
+    $('ejSalaryMin').value = j.salary_min || '';
+    $('ejSalaryMax').value = j.salary_max || '';
+    $('ejHrContact').value = j.hr_contact || '';
+    $('ejJobUrl').value = j.job_url || '';
+    $('ejNextStep').value = j.next_step || '';
+    $('ejNotes').value = j.notes || '';
+    syncUrlButton('ejLocationOrLink', 'openMeetingLink');
+    syncUrlButton('ejJobUrl', 'openJobUrl');
+  }
+
+  function openCreateJobModal() {
+    $('createJobForm').reset();
+    $('cjDefaultPrep').checked = true;
+    $('createJobModal').hidden = false;
+    setTimeout(() => $('cjCompany').focus(), 40);
   }
 
   function renderActivityModal() {
@@ -730,9 +1117,290 @@
   });
 
   $('newProjectBtn').addEventListener('click', () => {
+    if (state.section === 'jobs') {
+      openCreateJobModal();
+      return;
+    }
     $('createForm').reset();
     $('createModal').hidden = false;
     setTimeout(() => $('cName').focus(), 40);
+  });
+
+  document.querySelectorAll('.sec-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.section = btn.dataset.section;
+      applySection();
+    });
+  });
+
+  $('quickAddJobBtn').addEventListener('click', openCreateJobModal);
+  $('emptyAddJobBtn').addEventListener('click', openCreateJobModal);
+
+  $('kpiNextInterviewCard').addEventListener('click', () => {
+    const jid = $('kpiNextInterviewCard').dataset.openJobId;
+    if (jid) openJobDrawer(jid);
+  });
+
+  $('jobStageTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-jstage]');
+    if (!btn) return;
+    state.jobStage = btn.dataset.jstage;
+    renderJobsAll();
+  });
+
+  $('jobSearchInput').addEventListener('input', (e) => { state.jobSearch = e.target.value; renderJobsAll(); });
+  $('jobWorkModeFilter').addEventListener('change', (e) => { state.jobWorkMode = e.target.value; renderJobsAll(); });
+  $('jobPriorityFilter').addEventListener('change', (e) => { state.jobPriority = e.target.value; renderJobsAll(); });
+  $('jobSortSelect').addEventListener('change', (e) => { state.jobSort = e.target.value; renderJobsAll(); });
+
+  document.querySelectorAll('.jvbtn').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.jobView = b.dataset.jview;
+      localStorage.setItem('dp_jview', state.jobView);
+      renderJobsAll();
+    });
+  });
+
+  // Job Kanban interactions & drag/drop
+  $('jobKanbanView').addEventListener('click', (e) => {
+    if (e.target.closest('[data-stop]')) return;
+    const card = e.target.closest('.jcard');
+    if (card) openJobDrawer(card.dataset.jobId);
+  });
+
+  $('jobKanbanView').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const card = e.target.closest('.jcard');
+      if (card) {
+        e.preventDefault();
+        openJobDrawer(card.dataset.jobId);
+      }
+    }
+  });
+
+  $('jobKanbanView').addEventListener('dragstart', (e) => {
+    const card = e.target.closest('.jcard');
+    if (!card) return;
+    state.dragJobId = card.dataset.jobId;
+    card.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+
+  $('jobKanbanView').addEventListener('dragend', (e) => {
+    const card = e.target.closest('.jcard');
+    if (card) card.classList.remove('dragging');
+    document.querySelectorAll('#jobKanbanView .kcol.drag-over').forEach((c) => c.classList.remove('drag-over'));
+  });
+
+  $('jobKanbanView').addEventListener('dragover', (e) => {
+    const col = e.target.closest('.kcol[data-stage]');
+    if (!col) return;
+    e.preventDefault();
+    col.classList.add('drag-over');
+  });
+
+  $('jobKanbanView').addEventListener('dragleave', (e) => {
+    const col = e.target.closest('.kcol[data-stage]');
+    if (col && !col.contains(e.relatedTarget)) col.classList.remove('drag-over');
+  });
+
+  $('jobKanbanView').addEventListener('drop', async (e) => {
+    const col = e.target.closest('.kcol[data-stage]');
+    if (!col || !state.dragJobId) return;
+    e.preventDefault();
+    col.classList.remove('drag-over');
+    const jid = state.dragJobId;
+    const newStage = col.dataset.stage;
+    state.dragJobId = null;
+    const j = state.jobs.find((x) => x.id === jid);
+    if (!j || j.stage === newStage) return;
+    try {
+      await api(`api/jobs/${encodeURIComponent(jid)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ stage: newStage }),
+      });
+      await loadBootstrap();
+      toast('Tahap interview diperbarui');
+    } catch (ex) {
+      toast(ex.message);
+    }
+  });
+
+  $('jobListView').addEventListener('click', (e) => {
+    if (e.target.closest('[data-stop]')) return;
+    const tr = e.target.closest('tr[data-job-id]');
+    if (tr) openJobDrawer(tr.dataset.jobId);
+  });
+
+  $('jobListView').addEventListener('change', async (e) => {
+    const sel = e.target.closest('[data-inline-jstage]');
+    if (!sel) return;
+    const jid = sel.dataset.inlineJstage;
+    try {
+      await api(`api/jobs/${encodeURIComponent(jid)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ stage: sel.value }),
+      });
+      await loadBootstrap();
+      toast('Tahap interview diperbarui');
+    } catch (ex) {
+      toast(ex.message);
+    }
+  });
+
+  // Job Drawer interactions
+  $('closeJobDrawerBtn').addEventListener('click', closeJobDrawer);
+  $('jobDrawerBackdrop').addEventListener('click', (e) => {
+    if (e.target === $('jobDrawerBackdrop')) closeJobDrawer();
+  });
+
+  $('jobDrawerStagePills').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-set-jstage]');
+    if (!btn || !state.activeJobId) return;
+    try {
+      const res = await api(`api/jobs/${encodeURIComponent(state.activeJobId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ stage: btn.dataset.setJstage }),
+      });
+      await loadBootstrap();
+      if (res.job) renderJobDrawer(res.job);
+      toast('Tahap interview diperbarui');
+    } catch (ex) {
+      toast(ex.message);
+    }
+  });
+
+  $('jobDrawerTaskList').addEventListener('change', async (e) => {
+    const cb = e.target.closest('[data-toggle-jtask]');
+    if (!cb) return;
+    try {
+      const res = await api(`api/job-tasks/${encodeURIComponent(cb.dataset.toggleJtask)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ done: cb.checked }),
+      });
+      await loadBootstrap(true);
+      if (res.job) renderJobDrawerTasksOnly(res.job);
+    } catch (ex) {
+      toast(ex.message);
+    }
+  });
+
+  $('jobDrawerTaskList').addEventListener('click', async (e) => {
+    const del = e.target.closest('[data-del-jtask]');
+    if (!del) return;
+    try {
+      await api(`api/job-tasks/${encodeURIComponent(del.dataset.delJtask)}`, { method: 'DELETE' });
+      await loadBootstrap(true);
+      const fresh = state.jobs.find((j) => j.id === state.activeJobId);
+      if (fresh) renderJobDrawerTasksOnly(fresh);
+      toast('Checklist persiapan dihapus');
+    } catch (ex) {
+      toast(ex.message);
+    }
+  });
+
+  $('addJobTaskForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.activeJobId) return;
+    const title = $('newJobTaskTitle').value.trim();
+    if (!title) return;
+    try {
+      const res = await api(`api/jobs/${encodeURIComponent(state.activeJobId)}/tasks`, {
+        method: 'POST',
+        body: JSON.stringify({ title }),
+      });
+      $('newJobTaskTitle').value = '';
+      await loadBootstrap(true);
+      if (res.job) renderJobDrawerTasksOnly(res.job);
+      toast('Persiapan ditambahkan');
+    } catch (ex) {
+      toast(ex.message);
+    }
+  });
+
+  $('ejLocationOrLink').addEventListener('input', () => syncUrlButton('ejLocationOrLink', 'openMeetingLink'));
+  $('ejJobUrl').addEventListener('input', () => syncUrlButton('ejJobUrl', 'openJobUrl'));
+
+  $('editJobForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const jid = $('ejId').value;
+    if (!jid) return;
+    const payload = {
+      company: $('ejCompany').value.trim(),
+      role: $('ejRole').value.trim(),
+      interview_date: $('ejDate').value,
+      interview_time: $('ejTime').value,
+      format: $('ejFormat').value,
+      outcome: $('ejOutcome').value,
+      location_or_link: $('ejLocationOrLink').value.trim(),
+      work_mode: $('ejWorkMode').value,
+      location_city: $('ejCity').value.trim(),
+      priority: $('ejPriority').value,
+      source: $('ejSource').value.trim() || 'LinkedIn',
+      salary_min: Number($('ejSalaryMin').value) || 0,
+      salary_max: Number($('ejSalaryMax').value) || 0,
+      hr_contact: $('ejHrContact').value.trim(),
+      job_url: $('ejJobUrl').value.trim(),
+      next_step: $('ejNextStep').value.trim(),
+      notes: $('ejNotes').value.trim(),
+    };
+    try {
+      const res = await api(`api/jobs/${encodeURIComponent(jid)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      await loadBootstrap();
+      if (res.job) renderJobDrawer(res.job);
+      toast('Detail interview tersimpan');
+    } catch (ex) {
+      toast(ex.message);
+    }
+  });
+
+  $('deleteJobBtn').addEventListener('click', async () => {
+    const jid = $('ejId').value;
+    if (!jid) return;
+    if (!confirm('Hapus panggilan interview ini beserta checklist persiapannya?')) return;
+    try {
+      await api(`api/jobs/${encodeURIComponent(jid)}`, { method: 'DELETE' });
+      closeJobDrawer();
+      await loadBootstrap();
+      toast('Panggilan interview dihapus');
+    } catch (ex) {
+      toast(ex.message);
+    }
+  });
+
+  $('createJobForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      company: $('cjCompany').value.trim(),
+      role: $('cjRole').value.trim(),
+      stage: $('cjStage').value,
+      priority: $('cjPriority').value,
+      interview_date: $('cjDate').value,
+      interview_time: $('cjTime').value,
+      format: $('cjFormat').value,
+      work_mode: $('cjWorkMode').value,
+      location_or_link: $('cjLocationOrLink').value.trim(),
+      location_city: $('cjCity').value.trim(),
+      source: $('cjSource').value.trim() || 'LinkedIn',
+      salary_min: Number($('cjSalaryMin').value) || 0,
+      salary_max: Number($('cjSalaryMax').value) || 0,
+      hr_contact: $('cjHrContact').value.trim(),
+      job_url: $('cjJobUrl').value.trim(),
+      next_step: $('cjNextStep').value.trim(),
+      include_default_prep: $('cjDefaultPrep').checked,
+    };
+    try {
+      await api('api/jobs', { method: 'POST', body: JSON.stringify(payload) });
+      $('createJobModal').hidden = true;
+      state.section = 'jobs';
+      await loadBootstrap();
+      toast('Panggilan interview ditambahkan');
+    } catch (ex) {
+      toast(ex.message);
+    }
   });
 
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
@@ -863,6 +1531,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeDrawer();
+      closeJobDrawer();
       toggleThemePopover(false);
       document.querySelectorAll('.modal').forEach((m) => { m.hidden = true; });
     }

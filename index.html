@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261208-v8">
+  <link rel="stylesheet" href="styles.css?v=20261209-v9">
 </head>
 <body>
   <!-- PIN Lock Screen -->
@@ -92,13 +92,28 @@
           </button>
           <button type="button" class="btn primary" id="newProjectBtn">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-            <span>Proyek</span>
+            <span id="newBtnLabel">Proyek</span>
           </button>
         </div>
       </div>
     </header>
 
     <main class="main">
+      <!-- Top-level Section Switcher: Proyek vs Job Tracker -->
+      <nav class="section-switcher" aria-label="Ruang Kerja">
+        <button type="button" class="sec-tab active" data-section="projects" aria-pressed="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Ruang Proyek</span>
+          <span class="sec-cnt" id="tabProjectsCount">0</span>
+        </button>
+        <button type="button" class="sec-tab" data-section="jobs" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span>Job Tracker</span>
+          <span class="sec-cnt" id="tabJobsCount">0</span>
+        </button>
+      </nav>
+
+      <div id="projectsSection">
       <section class="workspace-panel summary-panel" aria-labelledby="summaryTitle">
         <h2 class="section-title" id="summaryTitle">Ringkasan Proyek</h2>
         <div class="kpi-grid">
@@ -174,6 +189,100 @@
         <section id="kanbanView" class="kanban-board" aria-label="Papan Kanban Proyek"></section>
         <section id="listView" class="list-view" aria-label="Daftar Proyek" hidden></section>
       </section>
+      </div>
+
+      <!-- Job Tracker (Panggilan Interview) Workspace -->
+      <div id="jobsSection" hidden>
+        <section class="workspace-panel summary-panel" aria-labelledby="jobSummaryTitle">
+          <h2 class="section-title" id="jobSummaryTitle">Ringkasan Panggilan Interview</h2>
+          <div class="kpi-grid">
+            <article class="kpi-card kpi-hero kpi-next-interview" id="kpiNextInterviewCard">
+              <div class="kpi-head"><span>Interview Terdekat</span><span class="kpi-icon accent" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span></div>
+              <div class="kpi-val kpi-val-text" id="kpiNextInterviewTitle">Belum ada jadwal</div>
+              <div class="kpi-sub" id="kpiNextInterviewSub">Klik + Interview atau kabari Pak Manager untuk mencatat panggilan</div>
+            </article>
+            <article class="kpi-card kpi-1">
+              <div class="kpi-head"><span>Interview Aktif</span><span class="kpi-icon blue" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span></div>
+              <div class="kpi-val" id="kpiJobActive">0</div>
+              <div class="kpi-sub" id="kpiJobActiveSub">0 HR · 0 User · 0 Final</div>
+            </article>
+            <article class="kpi-card kpi-2">
+              <div class="kpi-head"><span>Jadwal ≤7 Hari</span><span class="kpi-icon amber" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div>
+              <div class="kpi-val" id="kpiJobSoon">0</div>
+              <div class="kpi-sub" id="kpiJobSoonSub">prioritas persiapan minggu ini</div>
+            </article>
+            <article class="kpi-card kpi-4">
+              <div class="kpi-head"><span>Offering &amp; Persiapan</span><span class="kpi-icon emerald" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.2 6.8 1-4.9 4.8 1.2 6.8L12 17.6 5.9 20.8l1.2-6.8-4.9-4.8 6.8-1L12 2z"/></svg></span></div>
+              <div class="kpi-val" id="kpiJobOffering">0</div>
+              <div class="kpi-sub" id="kpiJobPrepSub">0/0 checklist persiapan</div>
+              <div class="kpi-bar" aria-hidden="true"><span id="kpiJobPrepBar" style="width:0%"></span></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="workspace-panel projects-panel" aria-labelledby="jobsBoardTitle">
+          <div class="panel-head-flex">
+            <h2 class="section-title" id="jobsBoardTitle" style="margin:0">Panggilan Interview</h2>
+            <button type="button" class="btn primary sm" id="quickAddJobBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              <span>Tambah Interview</span>
+            </button>
+          </div>
+
+          <section class="controls-bar" aria-label="Filter Job Tracker">
+            <div class="cat-tabs" id="jobStageTabs" role="tablist" aria-label="Filter tahap interview"></div>
+            <div class="filter-row">
+              <div class="search-box">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="jobSearchInput" placeholder="Cari perusahaan, posisi, HR, catatan…" aria-label="Cari panggilan interview">
+              </div>
+              <select id="jobWorkModeFilter" aria-label="Filter mode kerja">
+                <option value="all">Semua mode kerja</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="WFO">WFO</option>
+                <option value="Remote">Remote</option>
+              </select>
+              <select id="jobPriorityFilter" aria-label="Filter prioritas">
+                <option value="all">Semua prioritas</option>
+                <option value="tinggi">Incaran Utama</option>
+                <option value="sedang">Prioritas Sedang</option>
+                <option value="rendah">Cadangan / Rendah</option>
+              </select>
+              <select id="jobSortSelect" aria-label="Urutkan panggilan interview">
+                <option value="schedule">Jadwal terdekat</option>
+                <option value="priority">Prioritas tertinggi</option>
+                <option value="salary">Gaji tertinggi</option>
+                <option value="updated">Terbaru diubah</option>
+              </select>
+              <div class="view-switch" role="group" aria-label="Mode tampilan Job Tracker">
+                <button type="button" class="jvbtn active" data-jview="kanban">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>
+                  <span>Kanban</span>
+                </button>
+                <button type="button" class="jvbtn" data-jview="list">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+                  <span>Daftar</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section id="jobEmptyState" class="job-empty-hero" hidden>
+            <div class="job-empty-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            </div>
+            <h3>Belum ada panggilan interview yang dicatat</h3>
+            <p>Catat lowongan yang sudah menghubungi kamu lengkap dengan jadwal, link Zoom/lokasi, ekspektasi gaji, catatan HR, dan checklist persiapan.</p>
+            <div class="job-empty-actions">
+              <button type="button" class="btn primary" id="emptyAddJobBtn">+ Catat Panggilan Pertama</button>
+            </div>
+            <div class="job-empty-hint">Atau langsung bilang di chat Pak Manager: <code>"pak, catat interview di [Perusahaan] posisi [Role] tgl [Tanggal] jam [Jam] via Zoom"</code></div>
+          </section>
+
+          <section id="jobKanbanView" class="kanban-board" aria-label="Papan Kanban Panggilan Interview"></section>
+          <section id="jobListView" class="list-view" aria-label="Daftar Panggilan Interview" hidden></section>
+        </section>
+      </div>
     </main>
   </div>
 
@@ -405,8 +514,8 @@
         <strong>Update langsung lewat chat Pak Manager:</strong>
         <ul>
           <li><code>"pak, Frepti nilai order 500rb udah DP 250rb"</code></li>
-          <li><code>"pak, pindahin Produk Lynk.id ke Live"</code></li>
-          <li><code>"pak, tambah tugas di NottaID: pasang tombol bayar"</code></li>
+          <li><code>"pak, masukin panggilan interview GoTo posisi BD Manager besok jam 14.00 via Zoom"</code></li>
+          <li><code>"pak, update interview GoTo lanjut ke User Interview"</code></li>
         </ul>
       </div>
       <div id="activityList" class="activity-list"></div>
@@ -444,9 +553,257 @@
     </div>
   </div>
 
+  <!-- Slide-over Job Interview Detail Drawer -->
+  <div id="jobDrawerBackdrop" class="backdrop" hidden>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="jobDrawerTitle">
+      <div class="drawer-head">
+        <div>
+          <span class="eyebrow" id="jobDrawerMetaTag">Perusahaan</span>
+          <h2 id="jobDrawerTitle">Detail Interview</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeJobDrawerBtn" aria-label="Tutup panel interview">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="section-block">
+          <div class="section-label">Tahap Interview</div>
+          <div class="status-pills" id="jobDrawerStagePills"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head-row">
+            <div class="section-label">Checklist Persiapan <span id="jobDrawerTaskCount" class="muted-inline"></span></div>
+            <span id="jobDrawerPrepBadge" class="pct-pill">0%</span>
+          </div>
+          <div id="jobDrawerTaskList" class="task-list"></div>
+          <form id="addJobTaskForm" class="add-task-form">
+            <input type="text" id="newJobTaskTitle" placeholder="Tambah checklist persiapan interview…" maxlength="200" required>
+            <button type="submit" class="btn subtle">Tambah</button>
+          </form>
+        </div>
+
+        <form id="editJobForm" class="section-block form-grid">
+          <input type="hidden" id="ejId">
+
+          <div class="divider-title">Jadwal &amp; Format Interview</div>
+          <div class="field">
+            <label for="ejDate">Tanggal Interview</label>
+            <input type="date" id="ejDate">
+          </div>
+          <div class="field">
+            <label for="ejTime">Jam (WIB)</label>
+            <input type="time" id="ejTime">
+          </div>
+          <div class="field">
+            <label for="ejFormat">Format</label>
+            <select id="ejFormat">
+              <option value="Online">Online (Zoom / Meet / Teams)</option>
+              <option value="Onsite">Onsite / Tatap Muka</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="Telepon">Telepon / WhatsApp Call</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ejOutcome">Status Hasil</label>
+            <select id="ejOutcome">
+              <option value="aktif">Aktif Berjalan</option>
+              <option value="diterima">Diterima / Offer Accepted</option>
+              <option value="ditolak">Belum Lolos</option>
+              <option value="mundur">Mengundurkan Diri</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="ejLocationOrLink">Link Meeting / Alamat Kantor</label>
+            <div class="url-row">
+              <input type="text" id="ejLocationOrLink" maxlength="400" placeholder="https://meet.google.com/… atau alamat kantor">
+              <a id="openMeetingLink" class="btn subtle sm" target="_blank" rel="noopener" hidden>Buka</a>
+            </div>
+          </div>
+
+          <div class="divider-title">Info Perusahaan &amp; Posisi</div>
+          <div class="field">
+            <label for="ejCompany">Nama Perusahaan *</label>
+            <input type="text" id="ejCompany" required maxlength="120">
+          </div>
+          <div class="field">
+            <label for="ejRole">Posisi / Role *</label>
+            <input type="text" id="ejRole" required maxlength="120">
+          </div>
+          <div class="field">
+            <label for="ejWorkMode">Mode Kerja</label>
+            <select id="ejWorkMode">
+              <option value="Hybrid">Hybrid</option>
+              <option value="WFO">WFO</option>
+              <option value="Remote">Remote</option>
+              <option value="">Belum info</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ejCity">Lokasi / Kota</label>
+            <input type="text" id="ejCity" maxlength="80" placeholder="Contoh: Jakarta Selatan">
+          </div>
+          <div class="field">
+            <label for="ejPriority">Prioritas / Minat</label>
+            <select id="ejPriority">
+              <option value="tinggi">Tinggi (Incaran Utama)</option>
+              <option value="sedang">Sedang</option>
+              <option value="rendah">Rendah / Cadangan</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ejSource">Sumber Lowongan</label>
+            <input type="text" id="ejSource" maxlength="60" placeholder="LinkedIn, Glints, Referral…">
+          </div>
+          <div class="field">
+            <label for="ejSalaryMin">Range Gaji Min (Rp/bln)</label>
+            <input type="number" id="ejSalaryMin" min="0" step="500000" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="ejSalaryMax">Range Gaji Maks (Rp/bln)</label>
+            <input type="number" id="ejSalaryMax" min="0" step="500000" placeholder="0">
+          </div>
+          <div class="field full">
+            <label for="ejHrContact">Kontak HR / Recruiter</label>
+            <input type="text" id="ejHrContact" maxlength="140" placeholder="Nama HR · Email / No WA">
+          </div>
+          <div class="field full">
+            <label for="ejJobUrl">Link Lowongan (JD)</label>
+            <div class="url-row">
+              <input type="url" id="ejJobUrl" placeholder="https://linkedin.com/jobs/…">
+              <a id="openJobUrl" class="btn subtle sm" target="_blank" rel="noopener" hidden>Buka</a>
+            </div>
+          </div>
+          <div class="field full">
+            <label for="ejNextStep">Aksi / Persiapan Terdekat</label>
+            <input type="text" id="ejNextStep" maxlength="240" placeholder="Contoh: Latihan studi kasus partnership & cek benefit">
+          </div>
+          <div class="field full">
+            <label for="ejNotes">Catatan Interview, Pertanyaan &amp; Benefit</label>
+            <textarea id="ejNotes" rows="4" maxlength="2500" placeholder="Catat poin penting dari HR/User, pertanyaan kunci, kultur kerja, tunjangan…"></textarea>
+          </div>
+
+          <div class="drawer-actions full">
+            <button type="button" class="btn danger-ghost" id="deleteJobBtn">Hapus Lamaran</button>
+            <button type="submit" class="btn primary">Simpan Perubahan</button>
+          </div>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Create Job Interview Modal -->
+  <div id="createJobModal" class="modal" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="createJobModalTitle">
+      <div class="dialog-head">
+        <h2 id="createJobModalTitle">Catat Panggilan Interview</h2>
+        <button type="button" class="icon-btn" data-close-modal="createJobModal" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="createJobForm" class="form-grid">
+        <div class="field">
+          <label for="cjCompany">Nama Perusahaan *</label>
+          <input type="text" id="cjCompany" required maxlength="120" placeholder="Contoh: Grab Indonesia">
+        </div>
+        <div class="field">
+          <label for="cjRole">Posisi / Role *</label>
+          <input type="text" id="cjRole" required maxlength="120" placeholder="Contoh: Strategic Partnership Manager">
+        </div>
+        <div class="field">
+          <label for="cjStage">Tahap Saat Ini</label>
+          <select id="cjStage">
+            <option value="panggilan" selected>Panggilan / HR Screening</option>
+            <option value="user">User Interview</option>
+            <option value="final">Final / Direksi</option>
+            <option value="offering">Offering</option>
+            <option value="selesai">Arsip / Tutup</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cjPriority">Prioritas / Minat</label>
+          <select id="cjPriority">
+            <option value="tinggi">Tinggi (Incaran Utama)</option>
+            <option value="sedang" selected>Sedang</option>
+            <option value="rendah">Rendah / Cadangan</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cjDate">Tanggal Interview</label>
+          <input type="date" id="cjDate">
+        </div>
+        <div class="field">
+          <label for="cjTime">Jam (WIB)</label>
+          <input type="time" id="cjTime">
+        </div>
+        <div class="field">
+          <label for="cjFormat">Format Interview</label>
+          <select id="cjFormat">
+            <option value="Online" selected>Online (Zoom / Meet)</option>
+            <option value="Onsite">Onsite / Tatap Muka</option>
+            <option value="Hybrid">Hybrid</option>
+            <option value="Telepon">Telepon / WA Call</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cjWorkMode">Mode Kerja</label>
+          <select id="cjWorkMode">
+            <option value="Hybrid" selected>Hybrid</option>
+            <option value="WFO">WFO</option>
+            <option value="Remote">Remote</option>
+            <option value="">Belum info</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="cjLocationOrLink">Link Meeting / Alamat Kantor</label>
+          <input type="text" id="cjLocationOrLink" maxlength="400" placeholder="https://zoom.us/j/… atau alamat kantor">
+        </div>
+        <div class="field">
+          <label for="cjCity">Kota Penempatan</label>
+          <input type="text" id="cjCity" maxlength="80" placeholder="Jakarta Selatan">
+        </div>
+        <div class="field">
+          <label for="cjSource">Sumber Lowongan</label>
+          <input type="text" id="cjSource" value="LinkedIn" maxlength="60">
+        </div>
+        <div class="field">
+          <label for="cjSalaryMin">Range Gaji Min (Rp/bln)</label>
+          <input type="number" id="cjSalaryMin" min="0" step="500000" placeholder="Opsional">
+        </div>
+        <div class="field">
+          <label for="cjSalaryMax">Range Gaji Maks (Rp/bln)</label>
+          <input type="number" id="cjSalaryMax" min="0" step="500000" placeholder="Opsional">
+        </div>
+        <div class="field full">
+          <label for="cjHrContact">Kontak HR / Recruiter</label>
+          <input type="text" id="cjHrContact" maxlength="140" placeholder="Nama HR · WA / Email">
+        </div>
+        <div class="field full">
+          <label for="cjJobUrl">Link Lowongan</label>
+          <input type="url" id="cjJobUrl" placeholder="https://…">
+        </div>
+        <div class="field full">
+          <label for="cjNextStep">Persiapan Terdekat</label>
+          <input type="text" id="cjNextStep" maxlength="240" placeholder="Contoh: Review JD & siapkan angka pencapaian Tomazz/Shopee">
+        </div>
+        <div class="field full">
+          <label class="check-inline">
+            <input type="checkbox" id="cjDefaultPrep" checked>
+            <span>Sertakan 4 checklist persiapan standar (riset perusahaan, review CV, pertanyaan, cek link/follow-up)</span>
+          </label>
+        </div>
+        <div class="modal-actions full">
+          <button type="button" class="btn ghost" data-close-modal="createJobModal">Batal</button>
+          <button type="submit" class="btn primary">Simpan Panggilan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <datalist id="categoryDatalist"></datalist>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261208-v8"></script>
+  <script src="app.js?v=20261209-v9"></script>
 </body>
 </html>
