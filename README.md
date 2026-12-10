@@ -1,4 +1,4 @@
-# Ruang Proyek — Dashboard Kerja
+# Dashboard Kevin
 
-Antarmuka statis untuk dashboard proyek pribadi dengan 12 pilihan tema gradasi warna.
+Antarmuka statis untuk Dashboard Kevin dengan 13 pilihan tema gradasi warna.
 Repositori ini hanya menyimpan berkas antarmuka (HTML/CSS/JS) dan tidak memuat data proyek maupun informasi sensitif.

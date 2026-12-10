@@ -271,7 +271,7 @@
     $('pinLabel').textContent = isSetup ? 'Buat PIN Baru (4–32 karakter)' : 'PIN Akses';
     $('loginBtn').textContent = isSetup ? 'Simpan PIN & Buka Dashboard' : 'Buka Dashboard';
     $('authDesc').textContent = isSetup
-      ? 'Kunci dashboard proyekmu dengan PIN pilihan sendiri (tersimpan terenkripsi di server). Setelah disimpan, hanya kamu yang bisa membuka data proyek & nominal order.'
+      ? 'Kunci Dashboard Kevin dengan PIN pilihan sendiri (tersimpan terenkripsi di server). Setelah disimpan, hanya kamu yang bisa membuka data proyek & nominal order.'
       : 'Masukkan PIN akses untuk membuka daftar proyek, checklist tugas, dan status pembayaran yang tersinkron langsung dengan Pak Manager.';
     if (msg) {
       $('authError').textContent = msg;
